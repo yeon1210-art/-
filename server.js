@@ -142,7 +142,7 @@ async function handler(req, res) {
     }
     if (route === 'POST /api/logout') { sessions.delete(cookies(req).teacher); res.setHeader('Set-Cookie', 'teacher=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
     if (route === 'GET /api/problems') return json(res, 200, { problems: db.problems.filter(p => p.published).map(publicProblem) });
-    if (route === 'GET /api/concept') return json(res, 200, { quizzes: conceptQuiz.map(({ id, title, intro, paragraphs }) => ({ id, title, intro, paragraphs })) });
+    if (route === 'GET /api/concept') return json(res, 200, { quizzes: conceptQuiz.map(({ id, title, intro, paragraphs }) => ({ id, title, intro, paragraphs: paragraphs.map(({ chunks }) => ({ chunks })) })) });
     if (route === 'POST /api/concept/check') {
       const b = await readBody(req);
       const quiz = conceptQuiz.find(item => item.id === b.quizId);
@@ -157,7 +157,9 @@ async function handler(req, res) {
       if (b.stage === 'first' && !correct) {
         const attemptToken = crypto.randomBytes(24).toString('hex');
         pendingAttempts.set(attemptToken, { problemId: quiz.id, expires: Date.now() + 60 * 60 * 1000 });
-        return json(res, 200, { correct: false, reveal: false, incorrectIndices, attemptToken });
+        const initials = quiz.paragraphs.flatMap(paragraph => paragraph.initials);
+        const initialHints = incorrectIndices.map(index => ({ index, initials: initials[index] }));
+        return json(res, 200, { correct: false, reveal: false, incorrectIndices, initialHints, attemptToken });
       }
       db.results.push({ category: quiz.id === 'phoneme-basics' ? '음운의 개념' : `개념 · ${quiz.title}`, problemId: quiz.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second', at: Date.now() });
       saveData(db);
