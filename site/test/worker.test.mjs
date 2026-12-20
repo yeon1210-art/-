@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+class Bucket {
+  constructor() { this.items = new Map(); }
+  async get(key) { const value = this.items.get(key); return value == null ? null : { text: async () => value }; }
+  async put(key, value) { this.items.set(key, String(value)); }
+  async delete(key) { this.items.delete(key); }
+  async list({ prefix, cursor }) { const keys = [...this.items.keys()].filter(x => x.startsWith(prefix)); return { objects: keys.map(key => ({ key })), truncated: false }; }
+}
+const source = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+const worker = (await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)).default;
+test('배포용 Worker의 교사·학생 흐름', async () => {
+  const env = { BUCKET: new Bucket() }; let cookie = '';
+  async function call(path, method = 'GET', data, owner = false) {
+    const req = new Request('https://example.com' + path, { method, headers: { ...(data ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...(owner ? { 'oai-authenticated-user-id': 'dfe74986-ef82-4fc6-91f8-ff1e752cda56' } : {}) }, body: data ? JSON.stringify(data) : undefined });
+    const res = await worker.fetch(req, env); if (res.headers.get('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+    return { status: res.status, body: await res.json() };
+  }
+  assert.equal((await call('/api/setup', 'POST', { username: 'teacher', password: 'strong-test-password' })).status, 403);
+  assert.equal((await call('/api/setup', 'POST', { username: 'teacher', password: 'strong-test-password' }, true)).status, 200);
+  assert.equal((await call('/api/login', 'POST', { username: 'teacher', password: 'strong-test-password' })).status, 200);
+  const cls = (await call('/api/classes', 'POST', { name: '시범 반' })).body;
+  const teacher = (await call('/api/teacher')).body;
+  const p = teacher.problems.find(x => x.prompt === '국밥');
+  assert.ok((await call('/api/join', 'POST', { code: cls.code })).body.problems.length);
+  const wrong = (await call('/api/check', 'POST', { code: cls.code, problemId: p.id, stage: 'first', answer: '국밥' })).body;
+  assert.equal(wrong.reveal, false);
+  const solved = (await call('/api/check', 'POST', { code: cls.code, problemId: p.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
+  assert.equal(solved.correct, true);
+  assert.equal((await call('/api/teacher')).body.summary[cls.id].find(x => x.category === '된소리되기').attempts, 1);
+});
+
