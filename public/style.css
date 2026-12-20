@@ -74,7 +74,10 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
 .hero-art::before { content: ""; position: absolute; width: 73%; height: 67%; border-radius: 50%; background: #ffe7ef; }
 .mascot-host { position: relative; z-index: 1; width: 200px; filter: drop-shadow(0 18px 12px rgba(158, 85, 112, .13)); }
 .jelly-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mascot-host .jelly-svg { transform: scale(var(--growth-scale, .55)); transform-origin: center bottom; transition: transform .45s cubic-bezier(.22, 1.5, .52, 1); }
+.mascot-host.just-grew .jelly-svg { animation: mallangi-grow .65s ease-out both; }
 .hero-speech { position: absolute; z-index: 1; right: 24px; bottom: 22px; padding: 10px 16px; border: 1px solid #e9d6db; border-radius: 16px 16px 16px 4px; background: white; box-shadow: 0 5px 15px #9c708315; font-size: 14px; }
+.hero-speech #hero-growth { display: block; margin-top: 3px; color: #876f7e; font-size: 12px; }
 .sparkle { position: absolute; z-index: 1; color: #d8ae57; font-size: 26px; }
 .sparkle-one { left: 15%; top: 16%; }
 .sparkle-two { right: 14%; top: 25%; color: #ad91d8; }
@@ -128,6 +131,10 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
 .muted { color: var(--quiet); font-size: 14px; line-height: 1.6; }
 .feedback { display: flex; align-items: flex-start; gap: 18px; margin-top: 26px; }
 .feedback .jelly-svg { width: 88px; flex: 0 0 88px; filter: drop-shadow(0 7px 6px #ae7a8a1a); }
+.growth-mascot { flex: 0 0 104px; width: 104px; text-align: center; }
+.feedback .growth-mascot .jelly-svg { width: 100%; transform: scale(var(--growth-scale)); transform-origin: center bottom; }
+.growth-mascot.grew .jelly-svg { animation: mallangi-grow .65s ease-out both; }
+.growth-count { display: inline-block; margin-top: -6px; padding: 3px 8px; border-radius: 999px; background: #f5eaff; color: #74558b; font-size: 11px; font-weight: 850; white-space: nowrap; }
 .speech-bubble { position: relative; flex: 1; border: 1px solid #e9dce4; border-radius: 18px 18px 18px 5px; background: #fff8e9; padding: 18px 20px; line-height: 1.65; }
 .speech-bubble strong { display: block; margin-bottom: 4px; }
 .hint-box .speech-bubble { background: #fff6dd; border-color: #f1dcad; }
@@ -156,7 +163,7 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
 .principle-scene.drop .mini-jelly:nth-child(3) { animation: jelly-drop 1.1s ease-out both; }
 .principle-scene.combine .mini-jelly:nth-child(2) { animation: jelly-merge .9s ease-out both; }
 .principle-scene.add .mini-jelly:nth-child(4) { animation: jelly-appear .85s ease-out both; }
-.result-box.celebrate .jelly-svg { animation: jelly-cheer .7s ease-out both; }
+.result-box.celebrate .growth-mascot .jelly-svg { animation: mallangi-grow .65s ease-out both; }
 .result-box.celebrate .speech-bubble::after { content: "✦"; position: absolute; right: 15px; top: -17px; color: #d8ad58; font-size: 22px; animation: sparkle-pop .7s ease-out both; }
 .concept-heading { margin: 30px 0 20px; }
 .concept-heading .step-label { color: #8669b1; }
@@ -191,6 +198,7 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
 @keyframes jelly-merge { 0% { transform: translateX(-12px); } 100% { transform: translateX(13px) scale(.55); opacity: .28; } }
 @keyframes jelly-appear { 0% { transform: scale(.2); opacity: 0; } 75% { transform: scale(1.14); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes jelly-cheer { 0% { transform: translateY(10px) scale(.9); } 60% { transform: translateY(-7px) scale(1.06); } 100% { transform: none; } }
+@keyframes mallangi-grow { 0% { transform: scale(.5) translateY(8px); } 60% { transform: scale(1.3) translateY(-6px); } 100% { transform: scale(var(--growth-scale)) translateY(0); } }
 @keyframes sparkle-pop { 0% { opacity: 0; transform: scale(.2); } 80% { opacity: 1; transform: scale(1.2); } 100% { transform: scale(1); } }
 .teacher-hero { padding: 48px 0 18px; }
 .teacher-hero h1 { font-size: clamp(35px, 4vw, 49px); margin: 18px 0 12px; }
@@ -278,6 +286,8 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
   .hero-note { font-size: 12px; }
   .feedback { gap: 10px; }
   .feedback .jelly-svg { width: 62px; flex-basis: 62px; }
+  .growth-mascot { flex-basis: 70px; width: 70px; }
+  .feedback .growth-mascot .jelly-svg { width: 100%; }
   .speech-bubble { padding: 13px; }
   .form-row { grid-template-columns: 1fr; }
   .step-editor-row { grid-template-columns: 1fr 120px 30px; }
