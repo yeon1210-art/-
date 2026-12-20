@@ -91,13 +91,11 @@ function cookies(req) {
 }
 function teacher(req) { const token = cookies(req).teacher; return token && sessions.get(token)?.expires > Date.now(); }
 function requireTeacher(req, res) { if (!teacher(req)) { error(res, 401, '교사 로그인이 필요합니다.'); return false; } return true; }
-function publicProblem(p) { return { id: p.id, type: p.type, prompt: p.prompt, category: p.category, stepCount: p.steps.length }; }
+function publicProblem(p) { return { id: p.id, type: p.type, prompt: p.prompt, stepCount: p.steps.length }; }
 function norm(v) { return String(v || '').normalize('NFC').replace(/[\[\]\s]/g, ''); }
 function same(a, b) { return norm(a) === norm(b); }
-function classByCode(code) { return db.classes.find(c => c.code === String(code || '').trim().toUpperCase()); }
-function makeCode() { let code; do { code = crypto.randomBytes(4).toString('hex').toUpperCase(); } while (classByCode(code)); return code; }
-function resultSummary(classId) {
-  const relevant = db.results.filter(r => r.classId === classId);
+function resultSummary() {
+  const relevant = db.results;
   return categories.map(category => {
     const rows = relevant.filter(r => r.category === category);
     return { category, attempts: rows.length, firstCorrect: rows.filter(r => r.firstCorrect).length, hintUsed: rows.filter(r => r.hintUsed).length };
@@ -141,27 +139,23 @@ async function handler(req, res) {
       return json(res, 200, { ok: true });
     }
     if (route === 'POST /api/logout') { sessions.delete(cookies(req).teacher); res.setHeader('Set-Cookie', 'teacher=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
-    if (route === 'POST /api/join') {
-      const b = await readBody(req); const c = classByCode(b.code);
-      if (!c) return error(res, 404, '반 코드를 확인하세요.');
-      return json(res, 200, { classId: c.id, name: c.name, code: c.code, problems: db.problems.filter(p => p.published).map(publicProblem) });
-    }
+    if (route === 'GET /api/problems') return json(res, 200, { problems: db.problems.filter(p => p.published).map(publicProblem) });
     if (route === 'POST /api/cards') {
-      const b = await readBody(req); const c = classByCode(b.code); const p = db.problems.find(x => x.id === b.problemId && x.published && x.type === 'process');
-      if (!c || !p) return error(res, 404, '문제를 찾을 수 없습니다.');
+      const b = await readBody(req); const p = db.problems.find(x => x.id === b.problemId && x.published && x.type === 'process');
+      if (!p) return error(res, 404, '문제를 찾을 수 없습니다.');
       const cards = [...p.steps];
       for (let i = cards.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [cards[i], cards[j]] = [cards[j], cards[i]]; }
       return json(res, 200, { cards });
     }
     if (route === 'POST /api/check') {
-      const b = await readBody(req); const c = classByCode(b.code); const p = db.problems.find(x => x.id === b.problemId && x.published);
-      if (!c || !p) return error(res, 404, '반 또는 문제를 찾을 수 없습니다.');
+      const b = await readBody(req); const p = db.problems.find(x => x.id === b.problemId && x.published);
+      if (!p) return error(res, 404, '문제를 찾을 수 없습니다.');
       const first = b.stage === 'first'; const second = b.stage === 'second';
       if (!first && !second) return error(res, 400, '풀이 단계를 확인하세요.');
       let attempt;
       if (second) {
         attempt = pendingAttempts.get(b.attemptToken);
-        if (!attempt || attempt.problemId !== p.id || attempt.classId !== c.id || attempt.expires < Date.now()) return error(res, 400, '첫 답부터 다시 제출하세요.');
+        if (!attempt || attempt.problemId !== p.id || attempt.expires < Date.now()) return error(res, 400, '첫 답부터 다시 제출하세요.');
         pendingAttempts.delete(b.attemptToken);
       }
       const answerCorrect = same(b.answer, p.answer);
@@ -169,23 +163,16 @@ async function handler(req, res) {
       const correct = answerCorrect && stepsCorrect;
       if (first && !correct) {
         const attemptToken = crypto.randomBytes(24).toString('hex');
-        pendingAttempts.set(attemptToken, { classId: c.id, problemId: p.id, expires: Date.now() + 60 * 60 * 1000 });
+        pendingAttempts.set(attemptToken, { problemId: p.id, expires: Date.now() + 60 * 60 * 1000 });
         return json(res, 200, { correct: false, hint: p.hint, reveal: false, attemptToken });
       }
-      db.results.push({ classId: c.id, category: p.category, problemId: p.id, firstCorrect: first && correct, hintUsed: !first || !!b.cardUsed, at: Date.now() });
+      db.results.push({ category: p.category, problemId: p.id, firstCorrect: first && correct, hintUsed: !first || !!b.cardUsed, at: Date.now() });
       saveData(db);
-      return json(res, 200, { correct, reveal: true, answer: p.answer, explanation: p.explanation, steps: p.steps });
+      return json(res, 200, { correct, reveal: true, answer: p.answer, category: p.category, explanation: p.explanation, steps: p.steps });
     }
     if (route === 'GET /api/teacher') {
       if (!requireTeacher(req, res)) return;
-      return json(res, 200, { username: db.teacher.username, classes: db.classes, problems: db.problems, summary: Object.fromEntries(db.classes.map(c => [c.id, resultSummary(c.id)])) });
-    }
-    if (route === 'POST /api/classes') {
-      if (!requireTeacher(req, res)) return;
-      const b = await readBody(req); const name = String(b.name || '').trim();
-      if (!name || name.length > 60) return error(res, 400, '반 이름을 입력하세요.');
-      const c = { id: crypto.randomUUID(), name, code: makeCode() };
-      db.classes.push(c); saveData(db); return json(res, 201, c);
+      return json(res, 200, { username: db.teacher.username, problems: db.problems, summary: resultSummary() });
     }
     if (route === 'POST /api/problems' || (req.method === 'PUT' && /^\/api\/problems\/[^/]+$/.test(url.pathname))) {
       if (!requireTeacher(req, res)) return;
