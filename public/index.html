@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>소리 탐험실 | 음운 변동 탐구</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="brand-mark">소</span><span>소리 탐험실</span></div><nav><button id="nav-student" class="nav-active">학생 활동</button><button id="nav-teacher">교사 공간</button></nav></header>
+  <main>
+    <section id="student-view">
+      <div class="hero"><p class="eyebrow">고등학교 국어 · 음운 변동</p><h1>소리가 바뀌는 순간을<br><em>직접 찾아보세요.</em></h1><p>발음을 예상하고, 힌트를 따라가며, 변동 과정을 완성해 보세요.</p></div>
+      <div id="join-panel" class="panel join-panel"><div><span class="step-label">01 · 시작하기</span><h2>우리 반 코드로 입장</h2><p class="muted">선생님이 알려 준 코드를 입력하세요. 이름은 필요하지 않아요.</p></div><form id="join-form" class="inline-form"><label class="sr-only" for="class-code">반 코드</label><input id="class-code" maxlength="12" placeholder="반 코드 입력" autocomplete="off" required><button class="primary">입장하기 <span>→</span></button></form></div>
+      <div id="work-panel" hidden>
+        <div class="work-head"><div><span class="step-label">02 · 탐구하기</span><h2 id="class-heading"></h2></div><button class="text-button" id="leave-btn">다른 반 코드 입력</button></div>
+        <div class="toolbar"><label>음운 변동 <select id="category-filter"><option value="">전체 보기</option></select></label><span id="progress-label"></span></div>
+        <div class="workspace"><aside class="problem-list" id="problem-list"></aside><section class="panel exercise" id="exercise"></section></div>
+      </div>
+    </section>
+    <section id="teacher-view" hidden>
+      <div class="hero teacher-hero"><p class="eyebrow">교사 공간</p><h1>문제를 만들고<br><em>반의 흐름을 살펴보세요.</em></h1></div>
+      <div id="setup-panel" class="panel auth-panel" hidden><h2>교사 계정 만들기</h2><p class="muted">서버를 처음 실행했을 때 터미널에 표시된 설정 코드를 입력하세요.</p><form id="setup-form" class="field-form"><label>설정 코드<input id="setup-token" required></label><label>계정 이름<input id="setup-name" value="teacher" required></label><label>비밀번호 <small>12자 이상</small><input id="setup-password" type="password" minlength="12" required></label><button class="primary">계정 만들기</button></form></div>
+      <div id="login-panel" class="panel auth-panel" hidden><h2>교사 로그인</h2><form id="login-form" class="field-form"><label>계정 이름<input id="login-name" value="teacher" required></label><label>비밀번호<input id="login-password" type="password" required></label><button class="primary">로그인</button></form></div>
+      <div id="teacher-panel" hidden><div class="teacher-actions"><span>관리자 화면</span><button class="text-button" id="logout-btn">로그아웃</button></div><div class="teacher-tabs"><button data-tab="classes" class="active">반 관리</button><button data-tab="problems">문제 편집</button><button data-tab="stats">반별 결과</button></div>
+        <section id="classes-tab" class="panel teacher-tab"><div class="section-heading"><h2>반 관리</h2><p class="muted">반 코드를 학생에게 전달하세요.</p></div><form id="class-form" class="inline-form"><input id="class-name" placeholder="예: 2학년 3반" maxlength="60" required><button class="primary">반 만들기</button></form><div id="class-list" class="card-grid"></div></section>
+        <section id="problems-tab" class="panel teacher-tab" hidden><div class="section-heading"><h2>문제 편집</h2><p class="muted">정답과 힌트를 검토한 뒤 공개하세요.</p></div><div class="editor-layout"><div><button id="new-problem" class="secondary full">+ 새 문제</button><div id="editor-list" class="editor-list"></div></div><form id="problem-form" class="field-form"><input id="problem-id" type="hidden"><div class="form-row"><label>문제 유형<select id="edit-type"><option value="word">발음 예상</option><option value="process">발음 과정</option></select></label><label>음운 변동<select id="edit-category"></select></label></div><label>제시할 단어 또는 형태<input id="edit-prompt" required placeholder="예: 국밥"></label><label>표준 발음<input id="edit-answer" required placeholder="예: 국빱"></label><label>위치 힌트<input id="edit-hint" required placeholder="예: 받침 뒤 첫소리를 살펴보세요."></label><label>정답 해설<textarea id="edit-explanation" required rows="3"></textarea></label><div id="steps-editor" hidden><div class="section-heading"><h3>발음 변화 단계</h3><p class="muted">중간 발음과 적용 규칙을 순서대로 입력하세요.</p></div><div id="step-rows"></div><button id="add-step" type="button" class="secondary">+ 단계 추가</button></div><label class="check-row"><input id="edit-published" type="checkbox"> 학생에게 공개</label><div class="form-actions"><button type="button" id="preview-btn" class="secondary">학생 화면 미리보기</button><button class="primary">문제 저장</button></div><div id="preview-box" class="preview-box" hidden></div></form></div></section>
+        <section id="stats-tab" class="panel teacher-tab" hidden><div class="section-heading"><h2>반별 결과</h2><p class="muted">학생 수가 아닌 완료된 풀이 건수를 기준으로 합니다. 같은 문제를 다시 풀면 새 풀이로 집계됩니다.</p></div><label>반 선택 <select id="stats-class"></select></label><div id="stats-content"></div></section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
+
