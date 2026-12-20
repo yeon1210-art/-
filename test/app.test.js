@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-test('교사 설정부터 학생 풀이와 반별 집계까지', async () => {
+test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eumun-test-'));
   const port = 31000 + Math.floor(Math.random() * 10000);
   const child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, DATA_DIR: dir, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -32,22 +32,24 @@ test('교사 설정부터 학생 풀이와 반별 집계까지', async () => {
     assert.equal((await fetch(`http://127.0.0.1:${port}/style.css`)).status, 200);
     assert.equal((await request('/setup', 'POST', { token, username: 'teacher', password: 'very-strong-password' })).status, 200);
     assert.equal((await request('/login', 'POST', { username: 'teacher', password: 'very-strong-password' })).status, 200);
-    const cls = (await request('/classes', 'POST', { name: '2학년 3반' })).body;
     const teacher = (await request('/teacher')).body;
     const word = teacher.problems.find(p => p.prompt === '국밥');
     const process = teacher.problems.find(p => p.type === 'process');
     const edited = (await request(`/problems/${word.id}`, 'PUT', { ...word, hint: '받침 뒤의 첫소리를 살펴보세요.' })).body;
     assert.equal(edited.hint, '받침 뒤의 첫소리를 살펴보세요.');
-    assert.equal((await request('/join', 'POST', { code: cls.code })).body.problems.length, teacher.problems.length);
-    const wrong = (await request('/check', 'POST', { code: cls.code, problemId: word.id, stage: 'first', answer: '국밥' })).body;
+    const publicProblems = (await request('/problems')).body.problems;
+    assert.equal(publicProblems.length, teacher.problems.length);
+    assert.equal(publicProblems.find(p => p.id === word.id).category, undefined);
+    const wrong = (await request('/check', 'POST', { problemId: word.id, stage: 'first', answer: '국밥' })).body;
     assert.equal(wrong.reveal, false); assert.ok(wrong.hint); assert.ok(wrong.attemptToken);
-    const solved = (await request('/check', 'POST', { code: cls.code, problemId: word.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
+    const solved = (await request('/check', 'POST', { problemId: word.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
     assert.equal(solved.reveal, true); assert.equal(solved.correct, true);
-    const cards = (await request('/cards', 'POST', { code: cls.code, problemId: process.id })).body.cards;
+    assert.equal(solved.category, '된소리되기');
+    const cards = (await request('/cards', 'POST', { problemId: process.id })).body.cards;
     assert.equal(cards.length, 3);
-    const direct = (await request('/check', 'POST', { code: cls.code, problemId: process.id, stage: 'first', answer: '꼰닙', steps: process.steps })).body;
+    const direct = (await request('/check', 'POST', { problemId: process.id, stage: 'first', answer: '꼰닙', steps: process.steps })).body;
     assert.equal(direct.correct, true);
-    const summary = (await request('/teacher')).body.summary[cls.id];
+    const summary = (await request('/teacher')).body.summary;
     assert.equal(summary.find(x => x.category === '된소리되기').attempts, 1);
     assert.equal(summary.find(x => x.category === 'ㄴ 첨가').firstCorrect, 1);
   } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
