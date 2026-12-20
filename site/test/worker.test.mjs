@@ -37,10 +37,11 @@ test('배포용 Worker의 교사·학생 흐름', async () => {
   const concept = (await call('/api/concept')).body;
   assert.equal(concept.quizzes.length, 9);
   assert.deepEqual(concept.quizzes.slice(1).map(q => q.title), teacher.summary.slice(0, 8).map(x => x.category));
-  assert.ok(concept.quizzes.every(q => q.answers === undefined && q.explanation === undefined));
+  assert.ok(concept.quizzes.every(q => q.answers === undefined && q.explanation === undefined && q.paragraphs.every(p => p.initials === undefined)));
   const conceptWrong = (await call('/api/concept/check', 'POST', { quizId: 'phoneme-basics', stage: 'first', answers: ['소리의', '가장', '큰', '자음', '모음', '자음', '모음'] })).body;
   assert.equal(conceptWrong.reveal, false);
   assert.deepEqual(conceptWrong.incorrectIndices, [2]);
+  assert.deepEqual(conceptWrong.initialHints, [{ index: 2, initials: 'ㅈㄱ' }]);
   const conceptSolved = (await call('/api/concept/check', 'POST', { quizId: 'phoneme-basics', stage: 'second', attemptToken: conceptWrong.attemptToken, answers: ['소리의', '가장', '작은', '자음', '모음', '자음', '모음'] })).body;
   assert.equal(conceptSolved.correct, true);
   assert.equal(conceptSolved.answers[2], '작은');
