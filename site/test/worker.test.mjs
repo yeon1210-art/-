@@ -33,6 +33,15 @@ test('배포용 Worker의 교사·학생 흐름', async () => {
   const solved = (await call('/api/check', 'POST', { problemId: p.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
   assert.equal(solved.correct, true);
   assert.equal(solved.category, '된소리되기');
+  const concept = (await call('/api/concept')).body;
+  assert.equal(concept.title, '음운의 기본 개념');
+  assert.equal(concept.answers, undefined);
+  const conceptWrong = (await call('/api/concept/check', 'POST', { stage: 'first', answers: ['소리의', '가장', '큰', '자음', '모음', '자음', '모음'] })).body;
+  assert.equal(conceptWrong.reveal, false);
+  assert.deepEqual(conceptWrong.incorrectIndices, [2]);
+  const conceptSolved = (await call('/api/concept/check', 'POST', { stage: 'second', attemptToken: conceptWrong.attemptToken, answers: ['소리의', '가장', '작은', '자음', '모음', '자음', '모음'] })).body;
+  assert.equal(conceptSolved.correct, true);
+  assert.equal(conceptSolved.answers[2], '작은');
   assert.equal((await call('/api/teacher')).body.summary.find(x => x.category === '된소리되기').attempts, 1);
+  assert.equal((await call('/api/teacher')).body.summary.find(x => x.category === '음운의 개념').attempts, 1);
 });
-
