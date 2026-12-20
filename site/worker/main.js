@@ -89,7 +89,7 @@ async function handle(req, env) {
     return reply({ ok: true }, 200, { 'set-cookie': 'teacher=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0' });
   }
   if (route === 'GET /api/problems') return reply({ problems: data.problems.filter(p => p.published).map(publicProblem) });
-  if (route === 'GET /api/concept') return reply({ quizzes: conceptQuiz.map(({ id, title, intro, paragraphs }) => ({ id, title, intro, paragraphs })) });
+  if (route === 'GET /api/concept') return reply({ quizzes: conceptQuiz.map(({ id, title, intro, paragraphs }) => ({ id, title, intro, paragraphs: paragraphs.map(({ chunks }) => ({ chunks })) })) });
   if (route === 'POST /api/concept/check') {
     const b = await body(req);
     const quiz = conceptQuiz.find(item => item.id === b.quizId);
@@ -104,7 +104,9 @@ async function handle(req, env) {
     if (b.stage === 'first' && !correct) {
       const attemptToken = randomHex();
       await putJson(bucket, `attempts/${attemptToken}`, { problemId: quiz.id, expires: Date.now() + 60 * 60 * 1000 });
-      return reply({ correct: false, reveal: false, incorrectIndices, attemptToken });
+      const initials = quiz.paragraphs.flatMap(paragraph => paragraph.initials);
+      const initialHints = incorrectIndices.map(index => ({ index, initials: initials[index] }));
+      return reply({ correct: false, reveal: false, incorrectIndices, initialHints, attemptToken });
     }
     await putJson(bucket, `results/open/${id()}`, { category: quiz.id === 'phoneme-basics' ? '음운의 개념' : `개념 · ${quiz.title}`, problemId: quiz.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second', at: Date.now() });
     return reply({ correct, reveal: true, answers: quiz.answers, explanation: quiz.explanation });
