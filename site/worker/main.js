@@ -2,7 +2,7 @@ const assets = __ASSETS__;
 const seed = __SEED__;
 const conceptQuiz = __CONCEPT__;
 const categories = ['음절 끝소리 규칙', '비음화', '유음화', '된소리되기', '구개음화', '모음 탈락', '거센소리되기', 'ㄴ 첨가'];
-const summaryCategories = [...categories, '음운의 개념'];
+const summaryCategories = [...categories, '음운의 개념', ...conceptQuiz.slice(1).map(quiz => `개념 · ${quiz.title}`)];
 const encoder = new TextEncoder();
 
 function reply(value, status = 200, extra = {}) {
@@ -89,27 +89,25 @@ async function handle(req, env) {
     return reply({ ok: true }, 200, { 'set-cookie': 'teacher=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0' });
   }
   if (route === 'GET /api/problems') return reply({ problems: data.problems.filter(p => p.published).map(publicProblem) });
-  if (route === 'GET /api/concept') {
-    const { id, title, intro, paragraphs } = conceptQuiz;
-    return reply({ id, title, intro, paragraphs });
-  }
+  if (route === 'GET /api/concept') return reply({ quizzes: conceptQuiz.map(({ id, title, intro, paragraphs }) => ({ id, title, intro, paragraphs })) });
   if (route === 'POST /api/concept/check') {
     const b = await body(req);
-    if (!['first', 'second'].includes(b.stage) || !Array.isArray(b.answers) || b.answers.length !== conceptQuiz.answers.length) return fail('빈칸의 답을 확인하세요.');
+    const quiz = conceptQuiz.find(item => item.id === b.quizId);
+    if (!quiz || !['first', 'second'].includes(b.stage) || !Array.isArray(b.answers) || b.answers.length !== quiz.answers.length) return fail('빈칸의 답을 확인하세요.');
     if (b.stage === 'second') {
       const attempt = await getJson(bucket, `attempts/${b.attemptToken}`);
-      if (!attempt || attempt.problemId !== conceptQuiz.id || attempt.expires < Date.now()) return fail('첫 답부터 다시 제출하세요.');
+      if (!attempt || attempt.problemId !== quiz.id || attempt.expires < Date.now()) return fail('첫 답부터 다시 제출하세요.');
       await bucket.delete(`attempts/${b.attemptToken}`);
     }
-    const incorrectIndices = conceptQuiz.answers.flatMap((answer, i) => same(b.answers[i], answer) ? [] : [i]);
+    const incorrectIndices = quiz.answers.flatMap((answer, i) => same(b.answers[i], answer) ? [] : [i]);
     const correct = incorrectIndices.length === 0;
     if (b.stage === 'first' && !correct) {
       const attemptToken = randomHex();
-      await putJson(bucket, `attempts/${attemptToken}`, { problemId: conceptQuiz.id, expires: Date.now() + 60 * 60 * 1000 });
+      await putJson(bucket, `attempts/${attemptToken}`, { problemId: quiz.id, expires: Date.now() + 60 * 60 * 1000 });
       return reply({ correct: false, reveal: false, incorrectIndices, attemptToken });
     }
-    await putJson(bucket, `results/open/${id()}`, { category: '음운의 개념', problemId: conceptQuiz.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second', at: Date.now() });
-    return reply({ correct, reveal: true, answers: conceptQuiz.answers, explanation: conceptQuiz.explanation });
+    await putJson(bucket, `results/open/${id()}`, { category: quiz.id === 'phoneme-basics' ? '음운의 개념' : `개념 · ${quiz.title}`, problemId: quiz.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second', at: Date.now() });
+    return reply({ correct, reveal: true, answers: quiz.answers, explanation: quiz.explanation });
   }
   if (route === 'POST /api/cards') {
     const b = await body(req), p = data.problems.find(x => x.id === b.problemId && x.published && x.type === 'process');
