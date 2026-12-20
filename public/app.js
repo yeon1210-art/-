@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const state = { page: 'student', studentMode: 'concept', status: null, joined: null, selected: null, phase: 'first', hint: '', result: null, attemptToken: null, cardOpen: false, cardOrder: [], cardChoices: [], concepts: [], conceptSelected: null, conceptAttempts: {}, conceptCompleted: new Set(), teacher: null, editId: null, activeTab: 'problems', completed: new Set() };
+const state = { page: 'student', studentMode: 'concept', status: null, joined: null, selected: null, phase: 'first', hint: '', result: null, attemptToken: null, cardOpen: false, cardOrder: [], cardChoices: [], concepts: [], conceptSelected: null, conceptAttempts: {}, conceptCompleted: new Set(), grown: new Set(), teacher: null, editId: null, activeTab: 'problems', completed: new Set() };
 async function api(path, method = 'GET', body) {
   const response = await fetch('/api' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const data = await response.json();
@@ -16,6 +16,26 @@ function jellySvg(mood = 'hello') {
       ? '<path d="M101 77q11 8 22 0" fill="none" stroke="#493b3b" stroke-width="3.5" stroke-linecap="round"/>'
       : '<path d="M100 73q12 16 25 0" fill="none" stroke="#493b3b" stroke-width="4" stroke-linecap="round"/>';
   return `<svg class="jelly-svg" viewBox="0 0 220 210" role="img" aria-label="${cheering ? '기뻐하는 ㄱ 말랑이' : mood === 'thinking' ? '생각하는 ㄱ 말랑이' : 'ㄱ 모양의 말랑이'}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="132" cy="194" rx="59" ry="9" fill="#a56d851c"/><path d="M136 167q-12 15-11 21m45-20q9 14 10 21" fill="none" stroke="#b77b91" stroke-width="10" stroke-linecap="round"/><path d="${cheering ? 'M42 69Q17 43 18 27M180 92q24-25 24-43' : 'M42 74Q17 75 16 97M180 93q24-1 27 19'}" fill="none" stroke="#b77b91" stroke-width="9" stroke-linecap="round"/><path d="M55 61H155V153" fill="none" stroke="#eaa2ba" stroke-width="63" stroke-linecap="round" stroke-linejoin="round"/><path d="M55 59H155V151" fill="none" stroke="#ffb7ce" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 42q36-14 69-7" fill="none" stroke="#fff2f7" stroke-width="8" stroke-linecap="round" opacity=".78"/><circle cx="91" cy="58" r="4.6" fill="#493b3b"/><circle cx="134" cy="58" r="4.6" fill="#493b3b"/><ellipse cx="75" cy="70" rx="10" ry="6" fill="#ee85a5" opacity=".72"/><ellipse cx="149" cy="70" rx="9" ry="6" fill="#ee85a5" opacity=".72"/>${mouth}</svg>`;
+}
+function growthTotal() { return (state.joined?.problems.length || 0) + state.concepts.length; }
+function growthScale() { return (0.55 + 0.65 * state.grown.size / Math.max(1, growthTotal())).toFixed(3); }
+function growthMascot(mood) {
+  return `<div class="growth-mascot ${mood === 'correct' ? 'grew' : ''}" style="--growth-scale:${growthScale()}" aria-label="말랑이 성장 ${state.grown.size}단계">${jellySvg(mood)}<span class="growth-count">정답 ${state.grown.size}개</span></div>`;
+}
+function updateMallangi(animate = false) {
+  const host = $('hero-mascot');
+  host.style.setProperty('--growth-scale', growthScale());
+  if (animate) {
+    host.classList.remove('just-grew');
+    void host.offsetWidth;
+    host.classList.add('just-grew');
+  }
+  $('hero-growth').textContent = state.grown.size ? `정답 ${state.grown.size}개와 함께 자랐어!` : '정답을 맞히면 내가 자라!';
+}
+function growMallangi(key) {
+  if (state.grown.has(key)) return;
+  state.grown.add(key);
+  updateMallangi(true);
 }
 function principle(category) {
   if (category === '모음 탈락') return { type: 'drop', name: '탈락', caption: '소리 하나가 작아지며 사라져요.' };
@@ -79,7 +99,7 @@ function renderExercise() {
   const intro = `<div class="topline"><span class="step-label">${p.type === 'process' ? '발음 과정 탐구' : '표준 발음 예상'}</span></div><h2>${esc(p.prompt)}</h2><p class="question-copy">${p.type === 'process' ? '최종 발음과 단계별 중간 발음·규칙을 적어 보세요.' : '이 단어의 표준 발음을 예상해 입력하세요.'}</p>`;
   const form = `<form id="answer-form"><div class="answer-form"><label class="sr-only" for="answer-input">표준 발음</label><input id="answer-input" placeholder="소리 나는 대로 적어 봐" autocomplete="off" required><button class="primary">${state.phase === 'first' ? '답 확인하기' : '한 번 더 확인하기'}</button></div>${p.type === 'process' ? `<div class="process-steps">${stepInputs(p.stepCount)}</div><button id="open-cards" type="button" class="secondary" style="margin-top:18px">${state.cardOpen ? '단계 카드 닫기' : '단계 카드 열기'}</button><div id="card-area"></div>` : ''}</form>`;
   const hint = state.hint ? `<div class="feedback hint-box">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 힌트</strong>${esc(state.hint)}<br>변하는 자리를 살펴보고 한 번 더 답해 보자.</div></div>` : '';
-  const result = done ? `<div class="result-box ${done.correct ? 'celebrate' : ''}"><div class="feedback">${jellySvg(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '찾았다! 소리가 변하는 순간이야.' : '좋은 시도야! 함께 소리를 살펴보자.'}</strong>${done.correct ? '말랑이도 정말 기뻐하고 있어.' : '변화 과정을 알면 다음에는 더 쉽게 찾을 수 있어.'}</div></div><span class="pill">${esc(done.category)}</span>${principleScene(done.category)}${highlightedChange(p.prompt, done.answer)}<div class="answer">표준 발음 [${esc(done.answer)}]</div><p>${esc(done.explanation)}</p>${done.steps?.length ? `<ol>${done.steps.map(s => `<li>[${esc(s.pronunciation)}] · ${esc(s.rule)}</li>`).join('')}</ol>` : ''}</div><button id="next-btn" class="secondary" style="margin-top:20px">다음 단어 보기</button>` : '';
+  const result = done ? `<div class="result-box ${done.correct ? 'celebrate' : ''}"><div class="feedback">${growthMascot(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '찾았다! 소리가 변하는 순간이야.' : '좋은 시도야! 함께 소리를 살펴보자.'}</strong>${done.correct ? '정답을 맞혀 말랑이가 한 단계 자랐어!' : '변화 과정을 알면 다음에는 더 쉽게 찾을 수 있어.'}</div></div><span class="pill">${esc(done.category)}</span>${principleScene(done.category)}${highlightedChange(p.prompt, done.answer)}<div class="answer">표준 발음 [${esc(done.answer)}]</div><p>${esc(done.explanation)}</p>${done.steps?.length ? `<ol>${done.steps.map(s => `<li>[${esc(s.pronunciation)}] · ${esc(s.rule)}</li>`).join('')}</ol>` : ''}</div><button id="next-btn" class="secondary" style="margin-top:20px">다음 단어 보기</button>` : '';
   $('exercise').innerHTML = intro + (done ? result : form + hint);
   if (!done) {
     $('answer-form').onsubmit = submitAnswer;
@@ -117,7 +137,7 @@ async function submitAnswer(event) {
         document.querySelectorAll('.step-rule').forEach((input, i) => { input.value = steps[i].rule; });
       }
     }
-    else { state.result = result; state.completed.add(p.id); renderProblems(); renderExercise(); }
+    else { state.result = result; state.completed.add(p.id); if (result.correct) growMallangi(`word:${p.id}`); renderProblems(); renderExercise(); }
   } catch (e) { toast(e.message); }
 }
 function setStudentMode(mode) {
@@ -156,7 +176,7 @@ function renderConcept() {
   const hint = attempt.hint.length && !done
     ? `<div class="feedback concept-feedback">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 힌트</strong>${attempt.hint.map(i => `${i + 1}번`).join(', ')} 빈칸의 초성과 문장 뜻을 다시 살펴보자.</div></div>` : '';
   const result = done
-    ? `<div class="feedback concept-feedback">${jellySvg(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '개념도 잘 찾았어!' : '좋은 시도야! 답을 함께 확인해 보자.'}</strong>${esc(done.explanation)}</div></div>` : '';
+    ? `<div class="feedback concept-feedback">${growthMascot(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '개념도 잘 찾았어! 말랑이가 자랐어.' : '좋은 시도야! 답을 함께 확인해 보자.'}</strong>${esc(done.explanation)}</div></div>` : '';
   const list = state.concepts.map((item, i) => `<button type="button" class="concept-item ${item.id === quiz.id ? 'active' : ''}" data-quiz="${esc(item.id)}" aria-current="${item.id === quiz.id ? 'true' : 'false'}"><span class="concept-item-number">${String(i + 1).padStart(2, '0')}</span><strong>${esc(item.title)}</strong>${state.conceptCompleted.has(item.id) ? '<span class="done-mark" aria-label="완료">✓</span>' : ''}</button>`).join('');
   $('concept-panel').innerHTML = `<div class="concept-heading"><span class="step-label">말랑이의 빈칸 퀴즈</span><h2>개념부터 차근차근!</h2><p>음운의 기본 개념과 여덟 가지 음운 변동을 하나씩 탐구해 보세요.</p><span class="concept-progress">완료 ${state.conceptCompleted.size} / ${state.concepts.length}</span></div><div class="concept-workspace"><aside class="panel concept-list-panel"><div class="panel-heading"><span class="little-star" aria-hidden="true">✳</span><h3>탐구할 개념</h3></div><div class="concept-list">${list}</div></aside><div class="panel concept-card"><div class="concept-card-top"><span class="little-star" aria-hidden="true">✳</span><strong>${esc(quiz.title)}</strong><span class="concept-status">${done ? '완료' : '탐구 중'}</span></div><p class="concept-intro">${esc(quiz.intro)}</p>${done ? paragraphs : `<form id="concept-form">${paragraphs}<button class="primary" type="submit">${attempt.phase === 'first' ? '빈칸 확인하기' : '한 번 더 확인하기'}</button></form>`}${hint}${result}</div></div>`;
   document.querySelectorAll('.concept-item').forEach(button => button.onclick = () => selectConcept(button.dataset.quiz));
@@ -174,7 +194,7 @@ async function submitConcept(event) {
       attempt.phase = 'second'; attempt.token = result.attemptToken; attempt.hint = result.incorrectIndices;
       if (state.conceptSelected === quizId) { renderConcept(); document.querySelector(`.concept-input[data-index="${result.incorrectIndices[0]}"]`)?.focus(); }
     } else {
-      attempt.result = result; state.conceptCompleted.add(quizId);
+      attempt.result = result; state.conceptCompleted.add(quizId); if (result.correct) growMallangi(`concept:${quizId}`);
       if (state.conceptSelected === quizId) renderConcept();
       renderProblems();
     }
@@ -197,6 +217,7 @@ function editorValue() { return { type: $('edit-type').value, category: $('edit-
 function renderStats() { const rows = state.teacher.summary || []; $('stats-content').innerHTML = rows.length ? `<div class="stat-row"><strong>학습 주제</strong><strong>첫 답 정답률</strong><strong>풀이 건수</strong><strong>힌트 사용</strong></div>${rows.map(r => `<div class="stat-row"><strong>${esc(r.category)}</strong><div class="stat-bar"><span style="width:${r.attempts ? Math.round(r.firstCorrect / r.attempts * 100) : 0}%"></span></div><span>${r.attempts ? Math.round(r.firstCorrect / r.attempts * 100) : 0}% · ${r.attempts}건</span><span>${r.hintUsed}건</span></div>`).join('')}` : '<p class="muted">아직 완료된 풀이가 없습니다.</p>'; }
 async function init() {
   $('hero-mascot').innerHTML = jellySvg('hello');
+  updateMallangi();
   state.status = await api('/status'); renderCategories();
   const ownerLink = document.querySelector('#setup-form a[href^="/signin-with-chatgpt"]');
   if (ownerLink && state.status.setupAllowed) ownerLink.parentElement.textContent = '소유자 로그인이 확인되었습니다. 교사 계정을 만들어 주세요.';
