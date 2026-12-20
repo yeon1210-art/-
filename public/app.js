@@ -149,7 +149,7 @@ function selectConcept(id) {
   const current = state.conceptAttempts[state.conceptSelected];
   if (current && !current.result) current.draft = [...document.querySelectorAll('.concept-input')].map(input => input.value);
   state.conceptSelected = id;
-  if (!state.conceptAttempts[id]) state.conceptAttempts[id] = { phase: 'first', token: null, hint: [], result: null, draft: [] };
+  if (!state.conceptAttempts[id]) state.conceptAttempts[id] = { phase: 'first', token: null, hint: [], initialHints: [], result: null, draft: [] };
   renderConcept();
 }
 function renderConcept() {
@@ -159,17 +159,17 @@ function renderConcept() {
   const done = attempt.result;
   let blankIndex = 0;
   const paragraphs = quiz.paragraphs.map(paragraph => {
-    const content = paragraph.initials.map((initials, i) => {
+    const content = paragraph.chunks.slice(0, -1).map((chunk, i) => {
       const index = blankIndex++;
       const blank = done
         ? `<span class="blank-answer">${esc(done.answers[index])}</span>`
-        : `<input class="concept-input ${attempt.hint.includes(index) ? 'needs-review' : ''}" data-index="${index}" aria-label="${index + 1}번 빈칸, 초성 ${esc(initials)}" placeholder="${esc(initials)}" value="${esc(attempt.draft[index] || '')}" autocomplete="off" required>`;
-      return esc(paragraph.chunks[i]) + blank;
+        : `<input class="concept-input ${attempt.hint.includes(index) ? 'needs-review' : ''}" data-index="${index}" aria-label="${index + 1}번 빈칸" placeholder="답 입력" value="${esc(attempt.draft[index] || '')}" autocomplete="off" required>`;
+      return esc(chunk) + blank;
     }).join('') + esc(paragraph.chunks.at(-1));
     return `<p class="concept-sentence">${content}</p>`;
   }).join('');
-  const hint = attempt.hint.length && !done
-    ? `<div class="feedback concept-feedback">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 힌트</strong>${attempt.hint.map(i => `${i + 1}번`).join(', ')} 빈칸의 초성과 문장 뜻을 다시 살펴보자.</div></div>` : '';
+  const hint = attempt.initialHints.length && !done
+    ? `<div class="feedback concept-feedback">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 초성 힌트</strong>${attempt.initialHints.map(item => `${item.index + 1}번 빈칸: ${esc(item.initials)}`).join(' · ')}<br>이 초성과 문장 뜻을 살펴보고 다시 답해 보자.</div></div>` : '';
   const result = done
     ? `<div class="feedback concept-feedback">${growthMascot(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '개념도 잘 찾았어! 말랑이가 자랐어.' : '좋은 시도야! 답을 함께 확인해 보자.'}</strong>${esc(done.explanation)}</div></div>` : '';
   const list = state.concepts.map((item, i) => `<button type="button" class="concept-item ${item.id === quiz.id ? 'active' : ''}" data-quiz="${esc(item.id)}" aria-current="${item.id === quiz.id ? 'true' : 'false'}"><span class="concept-item-number">${String(i + 1).padStart(2, '0')}</span><strong>${esc(item.title)}</strong>${state.conceptCompleted.has(item.id) ? '<span class="done-mark" aria-label="완료">✓</span>' : ''}</button>`).join('');
@@ -186,7 +186,7 @@ async function submitConcept(event) {
   try {
     const result = await api('/concept/check', 'POST', { quizId, answers, stage: attempt.phase, attemptToken: attempt.token });
     if (!result.reveal) {
-      attempt.phase = 'second'; attempt.token = result.attemptToken; attempt.hint = result.incorrectIndices;
+      attempt.phase = 'second'; attempt.token = result.attemptToken; attempt.hint = result.incorrectIndices; attempt.initialHints = result.initialHints;
       if (state.conceptSelected === quizId) { renderConcept(); document.querySelector(`.concept-input[data-index="${result.incorrectIndices[0]}"]`)?.focus(); }
     } else {
       attempt.result = result; state.conceptCompleted.add(quizId); if (result.correct) growMallangi(`concept:${quizId}`);
