@@ -27,7 +27,7 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     const token = output.match(/교사 계정 설정 코드: ([a-f0-9]+)/)[1];
     const home = await fetch(`http://127.0.0.1:${port}/`);
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /소리 탐험실/);
+    assert.match(await home.text(), /음운 변동을 알아보자!/);
     assert.equal((await fetch(`http://127.0.0.1:${port}/app.js`)).status, 200);
     assert.equal((await fetch(`http://127.0.0.1:${port}/style.css`)).status, 200);
     assert.equal((await request('/setup', 'POST', { token, username: 'teacher', password: 'very-strong-password' })).status, 200);
@@ -49,9 +49,20 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     assert.equal(cards.length, 3);
     const direct = (await request('/check', 'POST', { problemId: process.id, stage: 'first', answer: '꼰닙', steps: process.steps })).body;
     assert.equal(direct.correct, true);
+    const concept = (await request('/concept')).body;
+    assert.equal(concept.title, '음운의 기본 개념');
+    assert.equal(concept.answers, undefined);
+    const conceptWrong = (await request('/concept/check', 'POST', { stage: 'first', answers: ['소리의', '가장', '큰', '자음', '모음', '자음', '모음'] })).body;
+    assert.equal(conceptWrong.reveal, false);
+    assert.deepEqual(conceptWrong.incorrectIndices, [2]);
+    const conceptSolved = (await request('/concept/check', 'POST', { stage: 'second', attemptToken: conceptWrong.attemptToken, answers: ['소리의', '가장', '작은', '자음', '모음', '자음', '모음'] })).body;
+    assert.equal(conceptSolved.reveal, true);
+    assert.equal(conceptSolved.correct, true);
+    assert.equal(conceptSolved.answers[2], '작은');
     const summary = (await request('/teacher')).body.summary;
     assert.equal(summary.find(x => x.category === '된소리되기').attempts, 1);
     assert.equal(summary.find(x => x.category === 'ㄴ 첨가').firstCorrect, 1);
+    assert.equal(summary.find(x => x.category === '음운의 개념').attempts, 1);
+    assert.equal(summary.find(x => x.category === '음운의 개념').hintUsed, 1);
   } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
-
