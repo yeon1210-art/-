@@ -22,20 +22,15 @@ function growthScale() { return (0.55 + 0.65 * state.grown.size / Math.max(1, gr
 function growthMascot(mood) {
   return `<div class="growth-mascot ${mood === 'correct' ? 'grew' : ''}" style="--growth-scale:${growthScale()}" aria-label="말랑이 성장 ${state.grown.size}단계">${jellySvg(mood)}<span class="growth-count">정답 ${state.grown.size}개</span></div>`;
 }
-function updateMallangi(animate = false) {
+function updateMallangi() {
   const host = $('hero-mascot');
   host.style.setProperty('--growth-scale', growthScale());
-  if (animate) {
-    host.classList.remove('just-grew');
-    void host.offsetWidth;
-    host.classList.add('just-grew');
-  }
   $('hero-growth').textContent = state.grown.size ? `정답 ${state.grown.size}개와 함께 자랐어!` : '정답을 맞히면 내가 자라!';
 }
 function growMallangi(key) {
   if (state.grown.has(key)) return;
   state.grown.add(key);
-  updateMallangi(true);
+  updateMallangi();
 }
 function principle(category) {
   if (category === '모음 탈락') return { type: 'drop', name: '탈락', caption: '소리 하나가 작아지며 사라져요.' };
