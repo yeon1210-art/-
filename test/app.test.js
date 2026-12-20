@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const conceptSeed = require('../concept-quiz.json');
 
 test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eumun-test-'));
@@ -50,19 +51,26 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     const direct = (await request('/check', 'POST', { problemId: process.id, stage: 'first', answer: '꼰닙', steps: process.steps })).body;
     assert.equal(direct.correct, true);
     const concept = (await request('/concept')).body;
-    assert.equal(concept.title, '음운의 기본 개념');
-    assert.equal(concept.answers, undefined);
-    const conceptWrong = (await request('/concept/check', 'POST', { stage: 'first', answers: ['소리의', '가장', '큰', '자음', '모음', '자음', '모음'] })).body;
+    assert.equal(concept.quizzes.length, 9);
+    assert.deepEqual(concept.quizzes.slice(1).map(q => q.title), teacher.summary.slice(0, 8).map(x => x.category));
+    assert.ok(concept.quizzes.every(q => q.answers === undefined && q.explanation === undefined));
+    const conceptWrong = (await request('/concept/check', 'POST', { quizId: 'phoneme-basics', stage: 'first', answers: ['소리의', '가장', '큰', '자음', '모음', '자음', '모음'] })).body;
     assert.equal(conceptWrong.reveal, false);
     assert.deepEqual(conceptWrong.incorrectIndices, [2]);
-    const conceptSolved = (await request('/concept/check', 'POST', { stage: 'second', attemptToken: conceptWrong.attemptToken, answers: ['소리의', '가장', '작은', '자음', '모음', '자음', '모음'] })).body;
+    const conceptSolved = (await request('/concept/check', 'POST', { quizId: 'phoneme-basics', stage: 'second', attemptToken: conceptWrong.attemptToken, answers: ['소리의', '가장', '작은', '자음', '모음', '자음', '모음'] })).body;
     assert.equal(conceptSolved.reveal, true);
     assert.equal(conceptSolved.correct, true);
     assert.equal(conceptSolved.answers[2], '작은');
+    for (const quiz of conceptSeed.slice(1)) {
+      const result = (await request('/concept/check', 'POST', { quizId: quiz.id, stage: 'first', answers: quiz.answers })).body;
+      assert.equal(result.correct, true, quiz.title);
+      assert.equal(result.reveal, true, quiz.title);
+    }
     const summary = (await request('/teacher')).body.summary;
     assert.equal(summary.find(x => x.category === '된소리되기').attempts, 1);
     assert.equal(summary.find(x => x.category === 'ㄴ 첨가').firstCorrect, 1);
     assert.equal(summary.find(x => x.category === '음운의 개념').attempts, 1);
     assert.equal(summary.find(x => x.category === '음운의 개념').hintUsed, 1);
+    assert.ok(conceptSeed.slice(1).every(q => summary.find(x => x.category === `개념 · ${q.title}`).attempts === 1));
   } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
