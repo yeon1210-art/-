@@ -63,7 +63,7 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
 .student-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); align-items: center; gap: 34px; min-height: 340px; padding: 38px 0 12px; }
 .hero-copy { padding: 8px 0; }
 .eyebrow, .step-label { display: inline-block; font-size: 13px; font-weight: 850; letter-spacing: .02em; }
-.sticker-label { padding: 9px 16px; border: 1.5px solid #decce5; border-radius: 9px 13px 10px 14px; background: #f5eaff; color: #685084; transform: rotate(-2deg); }
+.sticker-label { padding: 9px 16px; border: 1.5px solid #decce5; border-radius: 12px; background: #f5eaff; color: #685084; }
 .hero h1, .work-head h2, .exercise h2, .panel-heading h3, .auth-panel h2, .teacher-hero h1 { font-family: Cafe24Surround, "Malgun Gothic", sans-serif; font-weight: 400; letter-spacing: -.045em; }
 .hero h1 { font-size: clamp(39px, 5.2vw, 66px); line-height: 1.23; margin: 22px 0 17px; }
 .hero h1 em { font-style: normal; color: #d75d91; }
