@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const state = { page: 'student', studentMode: 'words', status: null, joined: null, selected: null, phase: 'first', hint: '', result: null, attemptToken: null, cardOpen: false, cardOrder: [], cardChoices: [], concept: null, conceptPhase: 'first', conceptToken: null, conceptHint: [], conceptResult: null, conceptCompleted: false, teacher: null, editId: null, activeTab: 'problems', completed: new Set() };
+const state = { page: 'student', studentMode: 'concept', status: null, joined: null, selected: null, phase: 'first', hint: '', result: null, attemptToken: null, cardOpen: false, cardOrder: [], cardChoices: [], concepts: [], conceptSelected: null, conceptAttempts: {}, conceptCompleted: new Set(), teacher: null, editId: null, activeTab: 'problems', completed: new Set() };
 async function api(path, method = 'GET', body) {
   const response = await fetch('/api' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const data = await response.json();
@@ -11,11 +11,11 @@ function toast(message) { const el = $('toast'); el.textContent = message; el.cl
 function jellySvg(mood = 'hello') {
   const cheering = mood === 'correct';
   const mouth = mood === 'thinking'
-    ? '<path d="M107 125q9-6 17 1" fill="none" stroke="#493b3b" stroke-width="3.5" stroke-linecap="round"/>'
+    ? '<path d="M102 78q10-7 20 0" fill="none" stroke="#493b3b" stroke-width="3.5" stroke-linecap="round"/>'
     : mood === 'encourage'
-      ? '<path d="M104 124q10 9 21 0" fill="none" stroke="#493b3b" stroke-width="3.5" stroke-linecap="round"/>'
-      : '<path d="M102 120q13 19 27 0" fill="none" stroke="#493b3b" stroke-width="4" stroke-linecap="round"/>';
-  return `<svg class="jelly-svg" viewBox="0 0 220 210" role="img" aria-label="${cheering ? '기뻐하는 말랑이' : mood === 'thinking' ? '생각하는 말랑이' : '말랑이'}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="112" cy="193" rx="62" ry="10" fill="#a56d851c"/><path d="M66 160q-8 19-2 26m90-26q9 18 4 26" fill="none" stroke="#b77b91" stroke-width="10" stroke-linecap="round"/><path d="${cheering ? 'M56 104Q27 82 29 64M164 104q27-25 24-41' : 'M56 112Q28 104 24 120M164 112q29-6 33 8'}" fill="none" stroke="#b77b91" stroke-width="10" stroke-linecap="round"/><path d="M110 27c45-2 73 28 74 76 1 49-30 76-73 76-46 0-75-28-75-75 0-46 29-75 74-77Z" fill="#ffb7ce" stroke="#eda5be" stroke-width="3"/><path d="M67 64c15-22 39-28 58-24" fill="none" stroke="#fff5f9" stroke-width="9" stroke-linecap="round" opacity=".65"/><circle cx="86" cy="109" r="5" fill="#493b3b"/><circle cx="134" cy="109" r="5" fill="#493b3b"/><ellipse cx="66" cy="122" rx="12" ry="7" fill="#f28eaa" opacity=".62"/><ellipse cx="154" cy="122" rx="12" ry="7" fill="#f28eaa" opacity=".62"/>${mouth}</svg>`;
+      ? '<path d="M101 77q11 8 22 0" fill="none" stroke="#493b3b" stroke-width="3.5" stroke-linecap="round"/>'
+      : '<path d="M100 73q12 16 25 0" fill="none" stroke="#493b3b" stroke-width="4" stroke-linecap="round"/>';
+  return `<svg class="jelly-svg" viewBox="0 0 220 210" role="img" aria-label="${cheering ? '기뻐하는 ㄱ 말랑이' : mood === 'thinking' ? '생각하는 ㄱ 말랑이' : 'ㄱ 모양의 말랑이'}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="132" cy="194" rx="59" ry="9" fill="#a56d851c"/><path d="M136 167q-12 15-11 21m45-20q9 14 10 21" fill="none" stroke="#b77b91" stroke-width="10" stroke-linecap="round"/><path d="${cheering ? 'M42 69Q17 43 18 27M180 92q24-25 24-43' : 'M42 74Q17 75 16 97M180 93q24-1 27 19'}" fill="none" stroke="#b77b91" stroke-width="9" stroke-linecap="round"/><path d="M55 61H155V153" fill="none" stroke="#eaa2ba" stroke-width="63" stroke-linecap="round" stroke-linejoin="round"/><path d="M55 59H155V151" fill="none" stroke="#ffb7ce" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 42q36-14 69-7" fill="none" stroke="#fff2f7" stroke-width="8" stroke-linecap="round" opacity=".78"/><circle cx="91" cy="58" r="4.6" fill="#493b3b"/><circle cx="134" cy="58" r="4.6" fill="#493b3b"/><ellipse cx="75" cy="70" rx="10" ry="6" fill="#ee85a5" opacity=".72"/><ellipse cx="149" cy="70" rx="9" ry="6" fill="#ee85a5" opacity=".72"/>${mouth}</svg>`;
 }
 function principle(category) {
   if (category === '모음 탈락') return { type: 'drop', name: '탈락', caption: '소리 하나가 작아지며 사라져요.' };
@@ -59,7 +59,7 @@ function renderCategories() {
 function renderProblems() {
   const problems = state.joined.problems;
   $('progress-label').textContent = `완료 ${state.completed.size} / ${state.joined.problems.length}`;
-  $('header-progress').innerHTML = `나의 탐구 <strong>${state.completed.size + Number(state.conceptCompleted)} / ${problems.length + 1}</strong>`;
+  $('header-progress').innerHTML = `나의 탐구 <strong>${state.completed.size + state.conceptCompleted.size} / ${problems.length + state.concepts.length}</strong>`;
   $('progress-fill').style.width = `${problems.length ? Math.round(state.completed.size / problems.length * 100) : 0}%`;
   $('problem-list').innerHTML = problems.map(p => `<button class="problem-item ${state.selected?.id === p.id ? 'active' : ''}" data-id="${esc(p.id)}"><span class="tag">${p.type === 'process' ? '과정 탐구' : '발음 예상'}</span><strong>${esc(p.prompt)}</strong>${state.completed.has(p.id) ? '<span class="done-mark" aria-label="완료">✓</span>' : ''}</button>`).join('') || '<p class="muted">아직 공개된 문제가 없습니다.</p>';
   document.querySelectorAll('.problem-item').forEach(b => b.onclick = () => selectProblem(b.dataset.id));
@@ -130,41 +130,53 @@ function setStudentMode(mode) {
     button.setAttribute('aria-selected', String(active));
   }
 }
+function selectConcept(id) {
+  const current = state.conceptAttempts[state.conceptSelected];
+  if (current && !current.result) current.draft = [...document.querySelectorAll('.concept-input')].map(input => input.value);
+  state.conceptSelected = id;
+  if (!state.conceptAttempts[id]) state.conceptAttempts[id] = { phase: 'first', token: null, hint: [], result: null, draft: [] };
+  renderConcept();
+}
 function renderConcept() {
-  const quiz = state.concept;
+  const quiz = state.concepts.find(item => item.id === state.conceptSelected);
   if (!quiz) return;
-  const done = state.conceptResult;
+  const attempt = state.conceptAttempts[quiz.id];
+  const done = attempt.result;
   let blankIndex = 0;
   const paragraphs = quiz.paragraphs.map(paragraph => {
     const content = paragraph.initials.map((initials, i) => {
       const index = blankIndex++;
       const blank = done
         ? `<span class="blank-answer">${esc(done.answers[index])}</span>`
-        : `<input class="concept-input" data-index="${index}" aria-label="${index + 1}번 빈칸, 초성 ${esc(initials)}" placeholder="${esc(initials)}" autocomplete="off" required>`;
+        : `<input class="concept-input ${attempt.hint.includes(index) ? 'needs-review' : ''}" data-index="${index}" aria-label="${index + 1}번 빈칸, 초성 ${esc(initials)}" placeholder="${esc(initials)}" value="${esc(attempt.draft[index] || '')}" autocomplete="off" required>`;
       return esc(paragraph.chunks[i]) + blank;
     }).join('') + esc(paragraph.chunks.at(-1));
     return `<p class="concept-sentence">${content}</p>`;
   }).join('');
-  const hint = state.conceptHint.length && !done
-    ? `<div class="feedback concept-feedback">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 힌트</strong>${state.conceptHint.map(i => `${i + 1}번`).join(', ')} 빈칸의 초성과 문장 뜻을 다시 살펴보자.</div></div>` : '';
+  const hint = attempt.hint.length && !done
+    ? `<div class="feedback concept-feedback">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 힌트</strong>${attempt.hint.map(i => `${i + 1}번`).join(', ')} 빈칸의 초성과 문장 뜻을 다시 살펴보자.</div></div>` : '';
   const result = done
     ? `<div class="feedback concept-feedback">${jellySvg(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '개념도 잘 찾았어!' : '좋은 시도야! 답을 함께 확인해 보자.'}</strong>${esc(done.explanation)}</div></div>` : '';
-  $('concept-panel').innerHTML = `<div class="concept-heading"><span class="step-label">말랑이의 빈칸 퀴즈</span><h2>${esc(quiz.title)}</h2><p>${esc(quiz.intro)}</p></div><div class="panel concept-card"><div class="concept-card-top"><span class="little-star" aria-hidden="true">✳</span><strong>초성 힌트로 문장 완성하기</strong><span class="concept-status">${done ? '완료' : '탐구 중'}</span></div>${done ? paragraphs : `<form id="concept-form">${paragraphs}<button class="primary" type="submit">${state.conceptPhase === 'first' ? '빈칸 확인하기' : '한 번 더 확인하기'}</button></form>`}${hint}${result}</div>`;
+  const list = state.concepts.map((item, i) => `<button type="button" class="concept-item ${item.id === quiz.id ? 'active' : ''}" data-quiz="${esc(item.id)}" aria-current="${item.id === quiz.id ? 'true' : 'false'}"><span class="concept-item-number">${String(i + 1).padStart(2, '0')}</span><strong>${esc(item.title)}</strong>${state.conceptCompleted.has(item.id) ? '<span class="done-mark" aria-label="완료">✓</span>' : ''}</button>`).join('');
+  $('concept-panel').innerHTML = `<div class="concept-heading"><span class="step-label">말랑이의 빈칸 퀴즈</span><h2>개념부터 차근차근!</h2><p>음운의 기본 개념과 여덟 가지 음운 변동을 하나씩 탐구해 보세요.</p><span class="concept-progress">완료 ${state.conceptCompleted.size} / ${state.concepts.length}</span></div><div class="concept-workspace"><aside class="panel concept-list-panel"><div class="panel-heading"><span class="little-star" aria-hidden="true">✳</span><h3>탐구할 개념</h3></div><div class="concept-list">${list}</div></aside><div class="panel concept-card"><div class="concept-card-top"><span class="little-star" aria-hidden="true">✳</span><strong>${esc(quiz.title)}</strong><span class="concept-status">${done ? '완료' : '탐구 중'}</span></div><p class="concept-intro">${esc(quiz.intro)}</p>${done ? paragraphs : `<form id="concept-form">${paragraphs}<button class="primary" type="submit">${attempt.phase === 'first' ? '빈칸 확인하기' : '한 번 더 확인하기'}</button></form>`}${hint}${result}</div></div>`;
+  document.querySelectorAll('.concept-item').forEach(button => button.onclick = () => selectConcept(button.dataset.quiz));
   if (!done) $('concept-form').onsubmit = submitConcept;
 }
 async function submitConcept(event) {
   event.preventDefault();
+  const quizId = state.conceptSelected;
+  const attempt = state.conceptAttempts[quizId];
   const answers = [...document.querySelectorAll('.concept-input')].map(input => input.value.trim());
+  attempt.draft = answers;
   try {
-    const result = await api('/concept/check', 'POST', { answers, stage: state.conceptPhase, attemptToken: state.conceptToken });
+    const result = await api('/concept/check', 'POST', { quizId, answers, stage: attempt.phase, attemptToken: attempt.token });
     if (!result.reveal) {
-      state.conceptPhase = 'second'; state.conceptToken = result.attemptToken; state.conceptHint = result.incorrectIndices;
-      renderConcept();
-      document.querySelectorAll('.concept-input').forEach((input, i) => { input.value = answers[i]; input.classList.toggle('needs-review', result.incorrectIndices.includes(i)); });
-      document.querySelector(`.concept-input[data-index="${result.incorrectIndices[0]}"]`)?.focus();
+      attempt.phase = 'second'; attempt.token = result.attemptToken; attempt.hint = result.incorrectIndices;
+      if (state.conceptSelected === quizId) { renderConcept(); document.querySelector(`.concept-input[data-index="${result.incorrectIndices[0]}"]`)?.focus(); }
     } else {
-      state.conceptResult = result; state.conceptCompleted = true;
-      renderConcept(); renderProblems();
+      attempt.result = result; state.conceptCompleted.add(quizId);
+      if (state.conceptSelected === quizId) renderConcept();
+      renderProblems();
     }
   } catch (e) { toast(e.message); }
 }
@@ -191,7 +203,7 @@ async function init() {
   $('nav-student').onclick = () => showPage('student'); $('nav-teacher').onclick = () => showPage('teacher');
   $('mode-words').onclick = () => setStudentMode('words'); $('mode-concept').onclick = () => setStudentMode('concept');
   state.joined = await api('/problems'); renderProblems(); if (state.joined.problems[0]) selectProblem(state.joined.problems[0].id); else renderExercise();
-  state.concept = await api('/concept'); renderConcept();
+  state.concepts = (await api('/concept')).quizzes; if (state.concepts[0]) selectConcept(state.concepts[0].id); renderProblems(); setStudentMode('concept');
   $('setup-form').onsubmit = async e => { e.preventDefault(); try { await api('/setup', 'POST', { token: $('setup-token').value, username: $('setup-name').value, password: $('setup-password').value }); state.status = await api('/status'); refreshAuth(); toast('계정을 만들었습니다. 로그인하세요.'); } catch (err) { toast(err.message); } };
   $('login-form').onsubmit = async e => { e.preventDefault(); try { await api('/login', 'POST', { username: $('login-name').value, password: $('login-password').value }); state.status = await api('/status'); refreshAuth(); } catch (err) { toast(err.message); } };
   $('logout-btn').onclick = async () => { await api('/logout', 'POST'); state.status = await api('/status'); refreshAuth(); };
