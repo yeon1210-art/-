@@ -13,7 +13,7 @@ const sessions = new Map();
 const pendingAttempts = new Map();
 const setupToken = crypto.randomBytes(24).toString('hex');
 const categories = ['음절 끝소리 규칙', '비음화', '유음화', '된소리되기', '구개음화', '모음 탈락', '거센소리되기', 'ㄴ 첨가'];
-const summaryCategories = [...categories, '음운의 개념'];
+const summaryCategories = [...categories, '음운의 개념', ...conceptQuiz.slice(1).map(quiz => `개념 · ${quiz.title}`)];
 
 const seeds = [
   ['밖', '박', '음절 끝소리 규칙', '받침 ㅋ의 끝소리를 살펴보세요.', '음절 끝의 ㅋ이 ㄱ으로 발음됩니다.'],
@@ -142,28 +142,26 @@ async function handler(req, res) {
     }
     if (route === 'POST /api/logout') { sessions.delete(cookies(req).teacher); res.setHeader('Set-Cookie', 'teacher=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
     if (route === 'GET /api/problems') return json(res, 200, { problems: db.problems.filter(p => p.published).map(publicProblem) });
-    if (route === 'GET /api/concept') {
-      const { id, title, intro, paragraphs } = conceptQuiz;
-      return json(res, 200, { id, title, intro, paragraphs });
-    }
+    if (route === 'GET /api/concept') return json(res, 200, { quizzes: conceptQuiz.map(({ id, title, intro, paragraphs }) => ({ id, title, intro, paragraphs })) });
     if (route === 'POST /api/concept/check') {
       const b = await readBody(req);
-      if (!['first', 'second'].includes(b.stage) || !Array.isArray(b.answers) || b.answers.length !== conceptQuiz.answers.length) return error(res, 400, '빈칸의 답을 확인하세요.');
+      const quiz = conceptQuiz.find(item => item.id === b.quizId);
+      if (!quiz || !['first', 'second'].includes(b.stage) || !Array.isArray(b.answers) || b.answers.length !== quiz.answers.length) return error(res, 400, '빈칸의 답을 확인하세요.');
       if (b.stage === 'second') {
         const attempt = pendingAttempts.get(b.attemptToken);
-        if (!attempt || attempt.problemId !== conceptQuiz.id || attempt.expires < Date.now()) return error(res, 400, '첫 답부터 다시 제출하세요.');
+        if (!attempt || attempt.problemId !== quiz.id || attempt.expires < Date.now()) return error(res, 400, '첫 답부터 다시 제출하세요.');
         pendingAttempts.delete(b.attemptToken);
       }
-      const incorrectIndices = conceptQuiz.answers.flatMap((answer, i) => same(b.answers[i], answer) ? [] : [i]);
+      const incorrectIndices = quiz.answers.flatMap((answer, i) => same(b.answers[i], answer) ? [] : [i]);
       const correct = incorrectIndices.length === 0;
       if (b.stage === 'first' && !correct) {
         const attemptToken = crypto.randomBytes(24).toString('hex');
-        pendingAttempts.set(attemptToken, { problemId: conceptQuiz.id, expires: Date.now() + 60 * 60 * 1000 });
+        pendingAttempts.set(attemptToken, { problemId: quiz.id, expires: Date.now() + 60 * 60 * 1000 });
         return json(res, 200, { correct: false, reveal: false, incorrectIndices, attemptToken });
       }
-      db.results.push({ category: '음운의 개념', problemId: conceptQuiz.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second', at: Date.now() });
+      db.results.push({ category: quiz.id === 'phoneme-basics' ? '음운의 개념' : `개념 · ${quiz.title}`, problemId: quiz.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second', at: Date.now() });
       saveData(db);
-      return json(res, 200, { correct, reveal: true, answers: conceptQuiz.answers, explanation: conceptQuiz.explanation });
+      return json(res, 200, { correct, reveal: true, answers: quiz.answers, explanation: quiz.explanation });
     }
     if (route === 'POST /api/cards') {
       const b = await readBody(req); const p = db.problems.find(x => x.id === b.problemId && x.published && x.type === 'process');
