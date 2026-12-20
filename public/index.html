@@ -3,23 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f6f2">
-  <title>소리 탐험실 | 음운 변동 탐구</title>
+  <meta name="theme-color" content="#FFFCF5">
+  <title>음운 변동을 알아보자! | 말랑이와 함께</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar"><div class="brand"><span class="brand-mark">소</span><span>소리 탐험실</span></div><nav><button id="nav-student" class="nav-active">학생 활동</button><button id="nav-teacher">교사 공간</button></nav></header>
+  <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">ㅁ</span><span>음운 변동을 알아보자!</span></div><div class="header-right"><div id="header-progress" class="header-progress" aria-live="polite">나의 탐구 <strong>0 / 18</strong></div><nav aria-label="화면 선택"><button id="nav-student" class="nav-active">학생 활동</button><button id="nav-teacher">교사 공간</button></nav></div></header>
   <main>
     <section id="student-view">
-      <div class="hero"><p class="eyebrow">고등학교 국어 · 음운 변동</p><h1>소리가 바뀌는 순간을<br><em>직접 찾아보세요.</em></h1><p>발음을 예상하고, 힌트를 따라가며, 변동 과정을 완성해 보세요.</p></div>
+      <div class="hero student-hero"><div class="hero-copy"><span class="eyebrow sticker-label">고등학교 국어 · 음운 변동</span><h1>소리가 변하는 순간을<br><em>발견해 봐!</em></h1><p>먼저 소리를 상상해 보고, 말랑이와 함께 변하는 자리를 찾아보자.</p><div class="hero-note"><span class="note-dot" aria-hidden="true"></span> 어떤 변화인지는 답을 확인한 뒤 알려 줄게!</div></div><div class="hero-art" aria-label="젤리 캐릭터 말랑이"><span class="sparkle sparkle-one" aria-hidden="true">✦</span><div id="hero-mascot" class="mascot-host"></div><div class="hero-speech">안녕! 나는 <strong>말랑이</strong>야.</div><span class="sparkle sparkle-two" aria-hidden="true">✧</span></div></div>
       <div id="work-panel">
-        <div class="work-head"><div><span class="step-label">바로 시작하기</span><h2>음운 변동 탐구</h2></div></div>
-        <div class="toolbar"><span>단어를 고르고 표준 발음을 예상해 보세요.</span><span id="progress-label"></span></div>
-        <div class="workspace"><aside class="problem-list" id="problem-list"></aside><section class="panel exercise" id="exercise"></section></div>
+        <div class="student-mode-tabs" role="tablist" aria-label="학습 활동"><button id="mode-words" type="button" role="tab" aria-selected="true" aria-controls="word-panel" class="active">발음 탐구</button><button id="mode-concept" type="button" role="tab" aria-selected="false" aria-controls="concept-panel">개념 퀴즈</button></div>
+        <div id="word-panel" role="tabpanel" aria-labelledby="mode-words">
+        <div class="work-head"><div><span class="step-label">말랑이의 소리 탐구</span><h2>오늘의 단어를 골라 볼까?</h2><p>문제를 고르고 표준 발음을 직접 예상해 보세요.</p></div><div class="progress-card"><span id="progress-label">완료 0 / 17</span><div class="progress-track"><span id="progress-fill"></span></div></div></div>
+        <div class="workspace"><aside class="panel problem-panel"><div class="panel-heading"><span class="little-star" aria-hidden="true">✳</span><h3>탐구할 단어</h3></div><div class="problem-list" id="problem-list"></div></aside><section class="panel exercise" id="exercise"></section></div>
+        </div>
+        <section id="concept-panel" role="tabpanel" aria-labelledby="mode-concept" hidden></section>
       </div>
     </section>
     <section id="teacher-view" hidden>
-      <div class="hero teacher-hero"><p class="eyebrow">교사 공간</p><h1>문제를 만들고<br><em>풀이 경향을 살펴보세요.</em></h1></div>
+      <div class="hero teacher-hero"><span class="eyebrow sticker-label">교사 공간</span><h1>수업을 준비하고<br><em>풀이 경향을 살펴보세요.</em></h1><p>문제와 해설을 관리하고 전체 학습 흐름을 확인할 수 있습니다.</p></div>
       <div id="setup-panel" class="panel auth-panel" hidden><h2>교사 계정 만들기</h2><p class="muted">서버를 처음 실행했을 때 터미널에 표시된 설정 코드를 입력하세요.</p><form id="setup-form" class="field-form"><label>설정 코드<input id="setup-token" required></label><label>계정 이름<input id="setup-name" value="teacher" required></label><label>비밀번호 <small>12자 이상</small><input id="setup-password" type="password" minlength="12" required></label><button class="primary">계정 만들기</button></form></div>
       <div id="login-panel" class="panel auth-panel" hidden><h2>교사 로그인</h2><form id="login-form" class="field-form"><label>계정 이름<input id="login-name" value="teacher" required></label><label>비밀번호<input id="login-password" type="password" required></label><button class="primary">로그인</button></form></div>
       <div id="teacher-panel" hidden><div class="teacher-actions"><span>관리자 화면</span><button class="text-button" id="logout-btn">로그아웃</button></div><div class="teacher-tabs"><button data-tab="problems" class="active">문제 편집</button><button data-tab="stats">전체 결과</button></div>
@@ -32,4 +37,3 @@
   <script src="/app.js" defer></script>
 </body>
 </html>
-
