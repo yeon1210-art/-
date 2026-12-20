@@ -13,5 +13,5 @@ html = html.replace(/<label>설정 코드<input id="setup-token" required><\/lab
 html = html.replace('서버를 처음 실행했을 때 터미널에 표시된 설정 코드를 입력하세요.', '사이트 소유자만 첫 교사 계정을 만들 수 있습니다.');
 js = js.replace("token: $('setup-token').value, ", '');
 const source = fs.readFileSync(path.join(root, 'worker/main.js'), 'utf8');
-fs.writeFileSync(path.join(root, 'worker/index.js'), source.replace('__ASSETS__', JSON.stringify({ html, js, css })).replace('__SEED__', JSON.stringify(seed)).replace('__OWNER_ID__', 'dfe74986-ef82-4fc6-91f8-ff1e752cda56'));
+fs.writeFileSync(path.join(root, 'worker/index.js'), source.replace('__ASSETS__', JSON.stringify({ html, js, css })).replace('__SEED__', JSON.stringify(seed)));
 
