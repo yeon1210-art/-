@@ -142,6 +142,9 @@ main { max-width: 1240px; padding: 0 26px 96px; margin: auto; }
 .result-box .feedback { margin-top: 0; }
 .result-box .speech-bubble { background: white; }
 .pill { display: inline-block; padding: 7px 11px; border-radius: 999px; background: #eadcff; color: #634d7c; font-size: 13px; font-weight: 850; margin: 13px 0 4px; }
+.concept-review { margin: 12px 0 17px; padding: 17px 19px; border: 1px solid #ddd0f1; border-radius: 16px; background: #f8f3ff; line-height: 1.7; }
+.concept-review strong { color: #674f88; font-size: 14px; }
+.concept-review p { margin: 5px 0 0; font-size: 16px; }
 .answer { margin: 15px 0 10px; font-size: 28px; font-weight: 850; }
 .result-box > p { line-height: 1.7; }
 .result-box ol { padding-left: 22px; line-height: 1.8; }
