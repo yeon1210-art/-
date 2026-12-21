@@ -193,7 +193,8 @@ async function handler(req, res) {
       }
       db.results.push({ category: p.category, problemId: p.id, firstCorrect: first && correct, hintUsed: !first || !!b.cardUsed, at: Date.now() });
       saveData(db);
-      return json(res, 200, { correct, reveal: true, answer: p.answer, category: p.category, explanation: p.explanation, steps: p.steps });
+      const conceptDefinition = conceptQuiz.find(quiz => quiz.title === p.category)?.definition || '';
+      return json(res, 200, { correct, reveal: true, answer: p.answer, category: p.category, conceptDefinition, explanation: p.explanation, steps: p.steps });
     }
     if (route === 'GET /api/teacher') {
       if (!requireTeacher(req, res)) return;
