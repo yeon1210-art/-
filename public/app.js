@@ -96,6 +96,7 @@ function renderExercise() {
   const hint = state.hint ? `<div class="feedback hint-box">${jellySvg('thinking')}<div class="speech-bubble"><strong>말랑이의 힌트</strong>${esc(state.hint)}<br>변하는 자리를 살펴보고 한 번 더 답해 보자.</div></div>` : '';
   const result = done ? `<div class="result-box ${done.correct ? 'celebrate' : ''}"><div class="feedback">${growthMascot(done.correct ? 'correct' : 'encourage')}<div class="speech-bubble"><strong>${done.correct ? '찾았다! 소리가 변하는 순간이야.' : '좋은 시도야! 함께 소리를 살펴보자.'}</strong>${done.correct ? '정답을 맞혀 말랑이가 한 단계 자랐어!' : '변화 과정을 알면 다음에는 더 쉽게 찾을 수 있어.'}</div></div><span class="pill">${esc(done.category)}</span>${principleScene(done.category)}${highlightedChange(p.prompt, done.answer)}<div class="answer">표준 발음 [${esc(done.answer)}]</div><p>${esc(done.explanation)}</p>${done.steps?.length ? `<ol>${done.steps.map(s => `<li>[${esc(s.pronunciation)}] · ${esc(s.rule)}</li>`).join('')}</ol>` : ''}</div><button id="next-btn" class="secondary" style="margin-top:20px">다음 단어 보기</button>` : '';
   $('exercise').innerHTML = intro + (done ? result : form + hint);
+  if (done?.conceptDefinition) $('exercise').querySelector('.pill').insertAdjacentHTML('afterend', `<div class="concept-review"><strong>개념 다시 보기</strong><p>${esc(done.conceptDefinition)}</p></div>`);
   if (!done) {
     $('answer-form').onsubmit = submitAnswer;
     if (p.type === 'process') { $('open-cards').onclick = () => { state.cardOpen = !state.cardOpen; renderCards(); $('open-cards').textContent = state.cardOpen ? '단계 카드 닫기' : '단계 카드 열기'; }; if (state.cardOpen) renderCards(); }
