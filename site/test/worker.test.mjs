@@ -34,6 +34,8 @@ test('배포용 Worker의 교사·학생 흐름', async () => {
   const solved = (await call('/api/check', 'POST', { problemId: p.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
   assert.equal(solved.correct, true);
   assert.equal(solved.category, '된소리되기');
+  assert.match(solved.conceptDefinition, /예사소리.*된소리/);
+  assert.ok(conceptSeed.slice(1).every(quiz => quiz.definition));
   const concept = (await call('/api/concept')).body;
   assert.equal(concept.quizzes.length, 9);
   assert.deepEqual(concept.quizzes.slice(1).map(q => q.title), teacher.summary.slice(0, 8).map(x => x.category));
