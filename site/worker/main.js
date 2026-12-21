@@ -136,7 +136,8 @@ async function handle(req, env) {
       return reply({ correct: false, hint: p.hint, reveal: false, attemptToken });
     }
     await putJson(bucket, `results/open/${id()}`, { category: p.category, problemId: p.id, firstCorrect: b.stage === 'first' && correct, hintUsed: b.stage === 'second' || !!b.cardUsed, at: Date.now() });
-    return reply({ correct, reveal: true, answer: p.answer, category: p.category, explanation: p.explanation, steps: p.steps });
+    const conceptDefinition = conceptQuiz.find(quiz => quiz.title === p.category)?.definition || '';
+    return reply({ correct, reveal: true, answer: p.answer, category: p.category, conceptDefinition, explanation: p.explanation, steps: p.steps });
   }
   if (!await isTeacher(req, bucket)) return fail('교사 로그인이 필요합니다.', 401);
   if (route === 'GET /api/teacher') return reply(await teacherData(bucket, data));
