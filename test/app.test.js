@@ -46,10 +46,13 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     const solved = (await request('/check', 'POST', { problemId: word.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
     assert.equal(solved.reveal, true); assert.equal(solved.correct, true);
     assert.equal(solved.category, '된소리되기');
+    assert.match(solved.conceptDefinition, /예사소리.*된소리/);
     const cards = (await request('/cards', 'POST', { problemId: process.id })).body.cards;
     assert.equal(cards.length, 3);
     const direct = (await request('/check', 'POST', { problemId: process.id, stage: 'first', answer: '꼰닙', steps: process.steps })).body;
     assert.equal(direct.correct, true);
+    assert.match(direct.conceptDefinition, /ㄴ 소리가 덧나는/);
+    assert.ok(conceptSeed.slice(1).every(quiz => quiz.definition));
     const concept = (await request('/concept')).body;
     assert.equal(concept.quizzes.length, 9);
     assert.deepEqual(concept.quizzes.slice(1).map(q => q.title), teacher.summary.slice(0, 8).map(x => x.category));
