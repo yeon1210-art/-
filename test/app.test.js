@@ -62,7 +62,7 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     const conceptWrong = (await request('/concept/check', 'POST', { quizId: 'phoneme-basics', stage: 'first', answers: ['소리의', '가장', '큰', '자음', '모음', '자음', '모음'] })).body;
     assert.equal(conceptWrong.reveal, false);
     assert.deepEqual(conceptWrong.incorrectIndices, [2]);
-    assert.deepEqual(conceptWrong.initialHints, [{ index: 2, initials: 'ㅈㄱ' }]);
+    assert.deepEqual(conceptWrong.initialHints, [{ index: 2, initials: 'ㅈㅇ' }]);
     const conceptSolved = (await request('/concept/check', 'POST', { quizId: 'phoneme-basics', stage: 'second', attemptToken: conceptWrong.attemptToken, answers: ['소리의', '가장', '작은', '자음', '모음', '자음', '모음'] })).body;
     assert.equal(conceptSolved.reveal, true);
     assert.equal(conceptSolved.correct, true);
