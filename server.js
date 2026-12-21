@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const conceptQuiz = require('./concept-quiz.json');
+const replacements = require('./pronunciation-replacements.json');
 
 const ROOT = __dirname;
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
@@ -35,10 +36,15 @@ const seeds = [
 ];
 function freshData() {
   return {
+    contentVersion: 2,
     teacher: null,
     classes: [],
     problems: [
-      ...seeds.map(([prompt, answer, category, hint, explanation]) => ({ id: crypto.randomUUID(), type: 'word', prompt, answer, category, hint, explanation, steps: [], published: true })),
+      ...seeds.map(([oldPrompt, oldAnswer, oldCategory, oldHint, oldExplanation]) => {
+        const replacement = replacements.find(item => item.oldPrompt === oldPrompt);
+        const { prompt, answer, category, hint, explanation } = replacement || { prompt: oldPrompt, answer: oldAnswer, category: oldCategory, hint: oldHint, explanation: oldExplanation };
+        return { id: crypto.randomUUID(), type: 'word', prompt, answer, category, hint, explanation, steps: [], published: true };
+      }),
       { id: crypto.randomUUID(), type: 'process', prompt: '꽃잎', answer: '꼰닙', category: 'ㄴ 첨가', hint: '두 형태소가 만나는 자리와 받침 뒤의 소리를 살펴보세요.', explanation: '음절 끝소리 규칙, ㄴ 첨가, 비음화가 차례로 일어납니다.', steps: [
         { pronunciation: '꼳입', rule: '음절 끝소리 규칙' },
         { pronunciation: '꼳닙', rule: 'ㄴ 첨가' },
@@ -55,7 +61,21 @@ function loadData() {
     saveData(data);
     return data;
   }
-  return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  if ((data.contentVersion || 0) < 2) {
+    for (const replacement of replacements) {
+      const previous = data.problems.filter(p => p.type === 'word' && p.prompt === replacement.oldPrompt);
+      if (!previous.length) continue;
+      previous.forEach(p => { p.published = false; });
+      if (!data.problems.some(p => p.type === 'word' && p.prompt === replacement.prompt)) {
+        const { oldPrompt, ...fields } = replacement;
+        data.problems.push({ id: crypto.randomUUID(), type: 'word', ...fields, steps: [], published: true });
+      }
+    }
+    data.contentVersion = 2;
+    saveData(data);
+  }
+  return data;
 }
 function saveData(data) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -220,3 +240,4 @@ if (require.main === module) {
   });
 }
 module.exports = { handler, freshData, norm, same, validProblem };
+
