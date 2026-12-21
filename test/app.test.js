@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const conceptSeed = require('../concept-quiz.json');
+const replacements = require('../pronunciation-replacements.json');
 
 test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eumun-test-'));
@@ -34,16 +35,17 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     assert.equal((await request('/setup', 'POST', { token, username: 'teacher', password: 'very-strong-password' })).status, 200);
     assert.equal((await request('/login', 'POST', { username: 'teacher', password: 'very-strong-password' })).status, 200);
     const teacher = (await request('/teacher')).body;
-    const word = teacher.problems.find(p => p.prompt === '국밥');
+    const word = teacher.problems.find(p => p.prompt === '식당');
     const process = teacher.problems.find(p => p.type === 'process');
     const edited = (await request(`/problems/${word.id}`, 'PUT', { ...word, hint: '받침 뒤의 첫소리를 살펴보세요.' })).body;
     assert.equal(edited.hint, '받침 뒤의 첫소리를 살펴보세요.');
     const publicProblems = (await request('/problems')).body.problems;
     assert.equal(publicProblems.length, teacher.problems.length);
+    assert.ok(replacements.every(r => publicProblems.some(p => p.prompt === r.prompt) && !publicProblems.some(p => p.prompt === r.oldPrompt)));
     assert.equal(publicProblems.find(p => p.id === word.id).category, undefined);
-    const wrong = (await request('/check', 'POST', { problemId: word.id, stage: 'first', answer: '국밥' })).body;
+    const wrong = (await request('/check', 'POST', { problemId: word.id, stage: 'first', answer: '식당' })).body;
     assert.equal(wrong.reveal, false); assert.ok(wrong.hint); assert.ok(wrong.attemptToken);
-    const solved = (await request('/check', 'POST', { problemId: word.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '국빱' })).body;
+    const solved = (await request('/check', 'POST', { problemId: word.id, stage: 'second', attemptToken: wrong.attemptToken, answer: '식땅' })).body;
     assert.equal(solved.reveal, true); assert.equal(solved.correct, true);
     assert.equal(solved.category, '된소리되기');
     assert.match(solved.conceptDefinition, /예사소리.*된소리/);
@@ -78,3 +80,4 @@ test('교사 설정부터 학생 바로 풀이와 전체 집계까지', async ()
     assert.ok(conceptSeed.slice(1).every(q => summary.find(x => x.category === `개념 · ${q.title}`).attempts === 1));
   } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
