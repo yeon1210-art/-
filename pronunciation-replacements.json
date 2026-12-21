@@ -1,0 +1,11 @@
+[
+  { "oldPrompt": "밖", "prompt": "부엌", "answer": "부억", "category": "음절 끝소리 규칙", "hint": "마지막 받침 ㅋ이 음절 끝에서 어떻게 나는지 살펴보세요.", "explanation": "음절 끝의 ㅋ이 일곱 받침 소리 중 하나인 ㄱ으로 발음되어 [부억]이 됩니다." },
+  { "oldPrompt": "국물", "prompt": "잡는", "answer": "잠는", "category": "비음화", "hint": "ㅂ 받침과 그 뒤의 ㄴ을 살펴보세요.", "explanation": "비음 ㄴ 앞에서 ㅂ이 비음 ㅁ으로 바뀌어 [잠는]이 됩니다." },
+  { "oldPrompt": "신라", "prompt": "천리", "answer": "철리", "category": "유음화", "hint": "ㄴ 받침과 그 뒤의 ㄹ을 살펴보세요.", "explanation": "ㄹ 앞에서 ㄴ이 ㄹ로 바뀌어 [철리]가 됩니다." },
+  { "oldPrompt": "국밥", "prompt": "식당", "answer": "식땅", "category": "된소리되기", "hint": "ㄱ 받침 뒤에 오는 ㄷ의 소리를 살펴보세요.", "explanation": "ㄱ 받침 뒤에서 예사소리 ㄷ이 된소리 ㄸ으로 바뀌어 [식땅]이 됩니다." },
+  { "oldPrompt": "같이", "prompt": "붙이다", "answer": "부치다", "category": "구개음화", "hint": "ㅌ 받침과 접미사 '이'가 만나는 자리를 살펴보세요.", "explanation": "ㅌ이 '이'로 시작하는 접미사 앞에서 ㅊ으로 바뀌어 [부치다]가 됩니다." },
+  { "oldPrompt": "쓰- + -어", "prompt": "바쁘- + -아", "answer": "바빠", "category": "모음 탈락", "hint": "어간 끝의 ㅡ와 어미 첫 모음 ㅏ를 살펴보세요.", "explanation": "'바쁘-'와 '-아'가 결합할 때 어간 끝의 ㅡ가 탈락하여 '바빠'가 됩니다." },
+  { "oldPrompt": "좋고", "prompt": "놓다", "answer": "노타", "category": "거센소리되기", "hint": "ㅎ 받침과 뒤의 ㄷ이 만나는 자리를 살펴보세요.", "explanation": "ㅎ과 ㄷ이 만나 거센소리 ㅌ 하나로 축약되어 [노타]가 됩니다." },
+  { "oldPrompt": "한여름", "prompt": "맨입", "answer": "맨닙", "category": "ㄴ 첨가", "hint": "'맨'과 '입'이 만나는 자리를 살펴보세요.", "explanation": "자음으로 끝나는 '맨' 뒤에 '입'이 이어질 때 ㄴ이 첨가되어 [맨닙]이 됩니다." }
+]
+
