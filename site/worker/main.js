@@ -1,6 +1,7 @@
 const assets = __ASSETS__;
 const seed = __SEED__;
 const conceptQuiz = __CONCEPT__;
+const replacements = __REPLACEMENTS__;
 const categories = ['음절 끝소리 규칙', '비음화', '유음화', '된소리되기', '구개음화', '모음 탈락', '거센소리되기', 'ㄴ 첨가'];
 const summaryCategories = [...categories, '음운의 개념', ...conceptQuiz.slice(1).map(quiz => `개념 · ${quiz.title}`)];
 const encoder = new TextEncoder();
@@ -17,7 +18,24 @@ function id() { return crypto.randomUUID(); }
 function randomHex(bytes = 24) { return [...crypto.getRandomValues(new Uint8Array(bytes))].map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function getJson(bucket, key) { const obj = await bucket.get(key); return obj ? JSON.parse(await obj.text()) : null; }
 async function putJson(bucket, key, value) { await bucket.put(key, JSON.stringify(value), { httpMetadata: { contentType: 'application/json' } }); }
-async function load(bucket) { return await getJson(bucket, 'app.json') || structuredClone(seed); }
+async function load(bucket) {
+  const data = await getJson(bucket, 'app.json');
+  if (!data) return structuredClone(seed);
+  if ((data.contentVersion || 0) < 2) {
+    for (const replacement of replacements) {
+      const previous = data.problems.filter(p => p.type === 'word' && p.prompt === replacement.oldPrompt);
+      if (!previous.length) continue;
+      previous.forEach(p => { p.published = false; });
+      if (!data.problems.some(p => p.type === 'word' && p.prompt === replacement.prompt)) {
+        const { oldPrompt, ...fields } = replacement;
+        data.problems.push({ id: id(), type: 'word', ...fields, steps: [], published: true });
+      }
+    }
+    data.contentVersion = 2;
+    await putJson(bucket, 'app.json', data);
+  }
+  return data;
+}
 async function hashPassword(password, salt = randomHex(16)) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: encoder.encode(salt), iterations: 200000, hash: 'SHA-256' }, key, 256);
@@ -162,3 +180,4 @@ export default {
     try { return await handle(req, env); } catch (e) { return fail(e.message || '요청을 처리하지 못했습니다.'); }
   }
 };
+
